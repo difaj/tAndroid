@@ -2023,15 +2023,14 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
                     }
                 } else {
                     final long stars = gift.getResellStars();
-                    priceView.setText(StarsIntroActivity.replaceStars("XTR " + LocaleController.formatNumber(stars, ',')));
+                    if (gift.resale_ton_only) {
+                        priceView.setText(StarsIntroActivity.replaceStars(true, "⭐" +
+                                gift.getResellAmount(AmountUtils.Currency.TON).asFormatString()));
+                    } else {
+                        priceView.setText(StarsIntroActivity.replaceStars("XTR " + LocaleController.formatNumber(stars, ',')));
+                    }
                 }
                 goldPriceStyle = 0;
-                if (gift.resale_ton_only) {
-                    priceView.setText(StarsIntroActivity.replaceStars(true, "⭐" +
-                            gift.getResellAmount(AmountUtils.Currency.TON).asFormatString()));
-                } else {
-                    priceView.setText(StarsIntroActivity.replaceStars("XTR " + LocaleController.formatNumber(stars, ',')));
-                }
                 priceBackground.setBackground(gift.resale_ton_only
                         ? Theme.createRoundRectDrawable(dp(13), backgroundColor)
                         : new StarsBackground(0x70FFFFFF, backgroundColor));

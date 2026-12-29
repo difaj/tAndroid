@@ -16,17 +16,18 @@ import android.widget.TextView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
-import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.GalleryAlbums;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
+import org.telegram.utils.gallery.GalleryStore;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
 /** A recent-media picker aligned with the chat input field. */
-public class ChatQuickMediaPicker implements NotificationCenter.NotificationCenterDelegate {
+public class ChatQuickMediaPicker {
 
     public interface Delegate {
         void openCamera();
@@ -43,6 +44,13 @@ public class ChatQuickMediaPicker implements NotificationCenter.NotificationCent
     private MediaController.AlbumEntry mediaAlbum;
     private int nextMediaIndex;
     private boolean loadingGallery;
+    private final GalleryAlbums galleryAlbums = new GalleryAlbums();
+    private final GalleryStore.Listener galleryListener = GalleryStore.weakListener(this, (picker, snapshot, guids) -> {
+        if (picker.isShowing()) {
+            picker.loadingGallery = false;
+            picker.refreshMedia();
+        }
+    });
 
     public ChatQuickMediaPicker(Context context, Theme.ResourcesProvider resourcesProvider,
                                 BlurredBackgroundDrawableViewFactory glassFactory,
@@ -75,7 +83,7 @@ public class ChatQuickMediaPicker implements NotificationCenter.NotificationCent
         popupWindow.setBackgroundDrawable(new ColorDrawable(0x00000000));
         popupWindow.setOutsideTouchable(true);
         popupWindow.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
-        popupWindow.setOnDismissListener(() -> NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.albumsDidLoad));
+        popupWindow.setOnDismissListener(() -> GalleryStore.getInstance().removeListener(galleryListener));
     }
 
     public boolean isShowing() {
@@ -91,7 +99,7 @@ public class ChatQuickMediaPicker implements NotificationCenter.NotificationCent
         for (MediaController.PhotoEntry entry : existingSelection) {
             selected.put(entry.imageId, entry);
         }
-        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.albumsDidLoad);
+        GalleryStore.getInstance().addListener(galleryListener);
         refreshMedia();
         popupWindow.setWidth(anchor.getWidth());
         int[] anchorLocation = new int[2];
@@ -100,6 +108,7 @@ public class ChatQuickMediaPicker implements NotificationCenter.NotificationCent
                 - anchorLocation[1] - anchor.getHeight() - popupWindow.getHeight();
         popupWindow.showAsDropDown(anchor, 0,
                 yOffset, Gravity.LEFT);
+        if (!loadingGallery) GalleryStore.getInstance().load(0);
     }
 
     public void dismiss() {
@@ -133,16 +142,17 @@ public class ChatQuickMediaPicker implements NotificationCenter.NotificationCent
             delegate.openCamera();
         });
 
-        MediaController.AlbumEntry album = MediaController.allMediaAlbumEntry;
-        if (album == null) {
+        final GalleryStore store = GalleryStore.getInstance();
+        if (store.snapshot() == null) {
             if (!loadingGallery) {
                 loadingGallery = true;
-                MediaController.loadGalleryPhotosAlbums(0);
+                store.load(0);
             }
             return;
         }
         loadingGallery = false;
-        mediaAlbum = album;
+        galleryAlbums.update(store.snapshot(), entry -> selected.containsKey(entry.imageId));
+        mediaAlbum = galleryAlbums.allMedia;
         appendMediaBatch();
     }
 
@@ -211,10 +221,4 @@ public class ChatQuickMediaPicker implements NotificationCenter.NotificationCent
         }
     }
 
-    @Override
-    public void didReceivedNotification(int id, int account, Object... args) {
-        if (id == NotificationCenter.albumsDidLoad && isShowing()) {
-            refreshMedia();
-        }
-    }
 }

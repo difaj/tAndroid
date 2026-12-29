@@ -46,4 +46,7 @@ if (rootLocalProperties.exists()) {
     }
 }
 
+// Keep the included build on the same AGP as the app before its build logic is configured.
+apply from: file('gradle/media-agp-compat.gradle')
+
 includeMedia3.execute(media3Dir)

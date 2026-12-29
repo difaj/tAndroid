@@ -8,6 +8,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/webrtc_sources.cmake)
 # WebRTC includes its dependencies at their Chromium checkout paths (third_party/opus/src/include/opus.h, ...):
 # map those paths onto the app's own copies instead of patching the sources
 set(WEBRTC_SHIMS ${CMAKE_BINARY_DIR}/webrtc_shims/third_party)
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/DirectoryShim.cmake)
 file(MAKE_DIRECTORY ${WEBRTC_SHIMS}/opus ${WEBRTC_SHIMS}/libvpx/source ${WEBRTC_SHIMS}/openh264 ${WEBRTC_SHIMS}/libyuv ${WEBRTC_SHIMS}/dav1d ${WEBRTC_SHIMS}/sframe)
 foreach(shim
         "opus/src|third_party/xiph/opus"
@@ -23,9 +24,7 @@ foreach(shim
     string(REPLACE "|" ";" shim_parts ${shim})
     list(GET shim_parts 0 shim_link)
     list(GET shim_parts 1 shim_target)
-    if (NOT EXISTS ${WEBRTC_SHIMS}/${shim_link})
-        file(CREATE_LINK ${CMAKE_HOME_DIRECTORY}/${shim_target} ${WEBRTC_SHIMS}/${shim_link} SYMBOLIC)
-    endif()
+    telegram_create_directory_shim("${CMAKE_HOME_DIRECTORY}/${shim_target}" "${WEBRTC_SHIMS}/${shim_link}")
 endforeach()
 
 #openh264 (prebuilt static library)

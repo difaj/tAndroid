@@ -498,17 +498,21 @@ public class WalletSkinsSheet extends BottomSheetWithRecyclerListView implements
                     });
         }
         options.addGap();
-        options.addChecked(!resaleGifts.isStarsOnly() && !resaleGifts.isGramsOnly(),
+        final boolean allSources = (!resaleGifts.canFilterStars() || resaleGifts.isStarsPicked())
+                && (!resaleGifts.canFilterTon() || resaleGifts.isTonPicked())
+                && (!resaleGifts.canFilterFragment() || resaleGifts.isFragmentPicked());
+        options.addChecked(allSources,
                 getString(R.string.GiftResaleFilterAllListings), () -> {
-                    if (resaleGifts != null) resaleGifts.setStarsOnly(false);
+                    if (resaleGifts != null) resaleGifts.setListingFilters(true, true, true);
                 });
-        options.addChecked(resaleGifts.isStarsOnly(),
+        if (resaleGifts.canFilterStars()) options.addChecked(resaleGifts.isStarsOnly(),
                 getString(R.string.GiftResaleFilterForStarsOnly), () -> {
-                    if (resaleGifts != null) resaleGifts.setStarsOnly(true);
+                    if (resaleGifts != null) resaleGifts.setListingFilters(true, false, false);
                 });
-        options.addChecked(resaleGifts.isGramsOnly(),
+        if (resaleGifts.canFilterTon() || resaleGifts.canFilterFragment()) options.addChecked(!resaleGifts.isStarsPicked()
+                        && (resaleGifts.isTonPicked() || resaleGifts.isFragmentPicked()),
                 getString(R.string.GiftResaleFilterForGramsOnly), () -> {
-                    if (resaleGifts != null) resaleGifts.setCurrencyFilter(false, true);
+                    if (resaleGifts != null) resaleGifts.setListingFilters(false, true, true);
                 });
         options.setDrawScrim(false).setOnTopOfScrim().translate(0, dp(-8)).show();
     }

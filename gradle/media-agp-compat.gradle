@@ -1,11 +1,11 @@
 // Media3 is an included build with its own AGP dependency. Align it before Gradle configures it,
 // including after a fresh submodule checkout; changing the app's classpath alone is insufficient.
-def catalog = file('TMessagesProj_Modules/media/gradle/libs.versions.toml')
+def catalog = new File(settingsDir, 'TMessagesProj_Modules/media/gradle/libs.versions.toml')
 if (!catalog.isFile()) {
     throw new GradleException('Media3 is missing. Initialize the project submodules before syncing.')
 }
 
-def appBuildScript = file('build.gradle').getText('UTF-8')
+def appBuildScript = new File(settingsDir, 'build.gradle').getText('UTF-8')
 def agp = appBuildScript =~ /com\.android\.tools\.build:gradle:([0-9.]+)/
 if (!agp.find()) {
     throw new GradleException('Cannot determine the app Android Gradle plugin version.')
